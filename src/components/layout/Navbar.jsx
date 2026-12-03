@@ -4,12 +4,26 @@ import Link from "next/link";
 import { Menu, X, Search, Heart, ShoppingBag, UserRound } from "lucide-react";
 import { useContext, useState } from "react";
 import { cartContext } from "@/context/CartContext";
+import { authClient } from "@/lib/auth-client";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 const Navbar = () => {
     const[isMenuOpen, setIsMenuOpen] = useState(false);
     const {cart} = useContext(cartContext);
+    const {data: session, isPending}  = authClient.useSession();
+    const router = useRouter();
     const totalItems = cart.reduce((total,item) => total + item.quantity,
     0)
+    const handleLogout=async()=>{
+      const {error} = await authClient.signOut();
+      if(error){
+        toast.error(error.message);
+      }
+      toast.success("Logged out successfully");
+      router.push('/');
+      router.refresh();
+    }
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white">
       <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between sm:px-6 lg:px-8">
@@ -79,12 +93,37 @@ const Navbar = () => {
             )}
           </Link>
 
-          <button
-            className="transition-all duration-300 hover:-translate-y-0.5 hover:text-green-700"
-            aria-label="Account"
-          >
-            <UserRound size={21} />
-          </button>
+          {!isPending &&
+            (session ? (
+              <div className="hidden md:flex items-center gap-3">
+                <span className="text-sm font-medium text-gray-700">
+                  Hi, {session.user.name}
+                </span>
+
+                <button
+                  onClick={handleLogout}
+                  className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-100"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <div className="hidden md:flex items-center gap-3">
+                <Link
+                  href="/login"
+                  className="text-sm font-medium text-gray-700 hover:text-green-700"
+                >
+                  Login
+                </Link>
+
+                <Link
+                  href="/signup"
+                  className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700"
+                >
+                  Sign Up
+                </Link>
+              </div>
+            ))}
 
           {/* Mobile Menu Button */}
           <button
@@ -129,6 +168,42 @@ const Navbar = () => {
           >
             About
           </Link>
+          {!isPending &&
+            (session ? (
+              <div className="flex flex-col gap-3 border-t border-gray-100 pt-4">
+                <p className="px-3 text-sm font-medium text-gray-700">
+                  Hi, {session.user.name}
+                </p>
+
+                <button
+                  onClick={() => {
+                    handleLogout();
+                    setIsMenuOpen(false);
+                  }}
+                  className="rounded-md bg-red-50 px-3 py-2 text-left font-medium text-red-600 hover:bg-red-100"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 border-t border-gray-100 pt-4">
+                <Link
+                  href="/login"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="rounded-md px-3 py-2 text-gray-700 hover:bg-green-50"
+                >
+                  Login
+                </Link>
+
+                <Link
+                  href="/signup"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="rounded-md bg-green-600 px-3 py-2 text-center font-medium text-white hover:bg-green-700"
+                >
+                  Sign Up
+                </Link>
+              </div>
+            ))}
         </div>
       )}
     </nav>
